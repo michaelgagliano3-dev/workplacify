@@ -84,7 +84,7 @@ const OfficeUtilizationPage = (
     comparisonCities) as LocationData[];
   let [sortedBlogArticles] = createShuffle([
     sortedBlogArticlesButNotShuffled,
-    locationData.city,
+    [...locationData.city].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0),
   ]);
   sortedBlogArticles = sortedBlogArticles.slice(0, 3);
   const chart = useChart({
