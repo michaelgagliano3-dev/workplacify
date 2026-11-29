@@ -36,6 +36,7 @@ model Organization {
   name        String
   description String?
   members     User[]
+  roomReservations RoomReservation[]
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
   office      Office[]
@@ -218,6 +219,7 @@ model User {
   currentOffice       Office?               @relation(fields: [currentOfficeId], references: [id])
   currentOfficeId     String?               @map("current_office_id")
   deskSchedule        DeskSchedule[]
+  roomReservations    RoomReservation[]
 
   @@map("user")
 }
@@ -229,4 +231,61 @@ model VerificationToken {
 
   @@unique([identifier, token])
   @@map("verification_token")
+}
+
+
+enum ReservationPeriod {
+  P1
+  P2
+  P3
+  P4
+}
+
+enum StudentSupportType {
+  QUIET_WORKSPACE
+  ASSISTIVE_TECHNOLOGY
+  INDIVIDUAL_SUPPORT
+  SCRIBE
+  OTHER
+}
+model RoomReservation {
+  id             String              @id @default(cuid())
+  date           DateTime            @db.Date
+  teacherId      String              @map("teacher_id")
+  teacher        User                @relation(fields: [teacherId], references: [id])
+  organizationId String              @map("organization_id")
+  organization   Organization        @relation(fields: [organizationId], references: [id])
+  periods        PeriodReservation[]
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
+
+  @@unique([teacherId, date])
+  @@index([organizationId, date])
+  @@map("room_reservation")
+}
+
+model PeriodReservation {
+  id            String              @id @default(cuid())
+  reservationId String              @map("reservation_id")
+  reservation   RoomReservation     @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  period        ReservationPeriod
+  students      ReservedStudent[]
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
+
+  @@unique([reservationId, period])
+  @@map("period_reservation")
+}
+
+model ReservedStudent {
+  id                  String              @id @default(cuid())
+  name                String
+  supportType         StudentSupportType  @map("support_type")
+  supportNotes        String?             @map("support_notes")
+  periodReservationId String              @map("period_reservation_id")
+  periodReservation   PeriodReservation   @relation(fields: [periodReservationId], references: [id], onDelete: Cascade)
+  createdAt           DateTime            @default(now()) @map("created_at")
+  updatedAt           DateTime            @updatedAt @map("updated_at")
+
+  @@map("reserved_student")
 }

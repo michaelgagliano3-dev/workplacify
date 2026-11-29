@@ -1,4 +1,4 @@
-import { UserRole, WorkplacifyPreference } from "@prisma/client";
+import { WorkplacifyPreference } from "@prisma/client";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
@@ -46,10 +46,15 @@ export const onboardingSelectionRouter = router({
         WorkplacifyPreference.JOIN_ORGANIZATION,
       );
 
-    const adminEmails = (process.env.ADMIN_EMAILS || "").split("|");
-    const isAdmin = adminEmails.includes(user.email || "");
-
     if (isJoiningOrganization) {
+      const email = user.email?.trim().toLowerCase();
+
+      if (!email || !email.endsWith("@emsb.qc.ca")) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Only EMSB school accounts can join this organization.",
+        });
+      }
       if (!onboardingSelection.temporaryInviteCode) {
         throw new TRPCError({
           code: "BAD_REQUEST",
@@ -76,34 +81,12 @@ export const onboardingSelectionRouter = router({
         },
       });
       if (userInOrg) {
-        // Still make them an admin if in admin emails
-        if (process.env.NODE_ENV !== "production" && isAdmin) {
-          await prisma.user.update({
-            where: {
-              id: user.id,
-            },
-            data: {
-              userRole: UserRole.ADMIN,
-            },
-          });
-        }
-
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: "User already in organization",
         });
       }
-      // Still make them an admin if in admin emails
-      if (process.env.NODE_ENV !== "production" && isAdmin) {
-        await prisma.user.update({
-          where: {
-            id: user.id,
-          },
-          data: {
-            userRole: UserRole.ADMIN,
-          },
-        });
-      }
+
       // Add user to org
       await prisma.user.update({
         where: {
@@ -115,37 +98,16 @@ export const onboardingSelectionRouter = router({
               id: organization.id,
             },
           },
+          userRole: "MEMBER",
         },
       });
     } else {
-      // Check if user already in org
-      if (user.organizationId) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "User already in organization",
-        });
-      }
-      // Create org
-      await prisma.organization.create({
-        data: {
-          name: "Test organization",
-          members: {
-            connect: {
-              id: user.id,
-            },
-          },
-        },
-      });
-      await prisma.user.update({
-        where: {
-          id: user.id,
-        },
-        data: {
-          userRole: UserRole.ADMIN,
-        },
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message:
+          "You must join an existing organization using an invitation code.",
       });
     }
-
     const updatedOnboardingSelection = await prisma.onboardingSelection.update({
       where: {
         id: onboardingSelection.id,
@@ -192,7 +154,7 @@ export const onboardingSelectionRouter = router({
             id: onboardingSelection.id,
           },
           data: {
-            submitted: resolveProps.input.submitted,
+            submitted: false,
             temporaryInviteCode: resolveProps.input.temporaryInviteCode,
             workplacifyPreferences: {
               set: resolveProps.input.workplacifyPreferences,
@@ -205,7 +167,6 @@ export const onboardingSelectionRouter = router({
   add: publicProcedure
     .input(
       z.object({
-        submitted: z.boolean(),
         temporaryInviteCode: z.string().optional(),
         workplacifyPreferences: z.array(z.nativeEnum(WorkplacifyPreference)),
       }),

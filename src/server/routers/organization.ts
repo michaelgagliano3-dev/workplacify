@@ -172,6 +172,20 @@ export const organizationRouter = router({
         return;
       }
 
+      const adminCount = await prisma.user.count({
+        where: {
+          organizationId: user.organizationId,
+          userRole: "ADMIN",
+        },
+      });
+
+      if (adminCount <= 1 || userId === user.id) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "The organization must have at least one administrator.",
+        });
+      }
+
       await prisma.user.update({
         where: {
           id: userId,
@@ -181,4 +195,28 @@ export const organizationRouter = router({
         },
       });
     }),
+  regenerateInviteCode: publicProcedure.mutation(async ({ ctx }) => {
+    const user = await getUserFromSession(ctx.session, {});
+
+    if (user.userRole !== "ADMIN" || !user.organizationId) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message:
+          "Only organization administrators can regenerate invite codes.",
+      });
+    }
+
+    const newInviteCode = crypto.randomUUID();
+
+    await prisma.organization.update({
+      where: {
+        id: user.organizationId,
+      },
+      data: {
+        inviteCode: newInviteCode,
+      },
+    });
+
+    return { inviteCode: newInviteCode };
+  }),
 });

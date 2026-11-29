@@ -47,6 +47,12 @@ export const SidebarMainPaths = () => {
         href={"/app/schedule"}
         isActive={router.pathname === "/app/schedule"}
       />
+      <MenuItem
+        title="Room Reservations"
+        icon={GrSchedules}
+        href={"/app/room-reservations"}
+        isActive={router.pathname === "/app/room-reservations"}
+      />
       {userQuery.data?.userRole === UserRole.ADMIN ? (
         <MenuItem
           title={t("labelAnalytics")}

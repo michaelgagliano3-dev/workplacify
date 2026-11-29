@@ -25,6 +25,8 @@ const OrganizationSettingsPage = () => {
   const userQuery = trpc.user.get.useQuery();
   const getMembersQuery = trpc.organization.getMembers.useQuery();
   const changeUserRoleMutation = trpc.organization.changeUserRole.useMutation();
+  const regenerateInviteCodeMutation =
+    trpc.organization.regenerateInviteCode.useMutation();
   const [, copyToClipboard] = useCopyToClipboard();
   const utils = trpc.useUtils();
 
@@ -75,6 +77,47 @@ const OrganizationSettingsPage = () => {
                 }}
               >
                 Copy to clipboard
+              </Button>
+              <Button
+                size="sm"
+                colorPalette="red"
+                variant="outline"
+                onClick={async () => {
+                  if (
+                    !window.confirm(
+                      "Are you sure? The current invitation code will stop working.",
+                    )
+                  ) {
+                    return;
+                  }
+
+                  try {
+                    const result =
+                      await regenerateInviteCodeMutation.mutateAsync();
+
+                    await utils.organization.invalidate();
+                    copyToClipboard(result.inviteCode);
+
+                    toaster.create({
+                      title: "New invitation code created.",
+                      description:
+                        "The new code has been copied to your clipboard.",
+                      type: "success",
+                      duration: 5000,
+                      closable: true,
+                    });
+                  } catch {
+                    toaster.create({
+                      title: "Error",
+                      description: "Could not regenerate the invitation code.",
+                      type: "error",
+                      duration: 5000,
+                      closable: true,
+                    });
+                  }
+                }}
+              >
+                Regenerate invite code
               </Button>
             </HStack>
             <Box marginTop={4} width={"100%"} maxW={"container.sm"}>

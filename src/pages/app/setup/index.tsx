@@ -65,7 +65,6 @@ const SetupPage = () => {
     const createOnboardingSelectionAction = async () => {
       // Create onboarding selection with default state
       await createOnboardingSelectionMutation.mutateAsync({
-        submitted: false,
         workplacifyPreferences: [],
         temporaryInviteCode: undefined,
       });
@@ -168,19 +167,46 @@ const SetupPage = () => {
 
   const submitForm = async () => {
     try {
+      // Save the latest invitation code and selected options first.
+      await updateOnboardingSelectionMutation.mutateAsync({
+        submitted: false,
+        workplacifyPreferences: selectedOptions,
+        temporaryInviteCode: inviteCode,
+      });
+
+      // Only submit after the save succeeds.
       await submitOnboardingSelectionMutation.mutateAsync();
+
       router.push("/app");
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "";
+
+      let description = "Please try again.";
+
+      if (errorMessage.includes("Organization not found")) {
+        description =
+          "That invitation code isn't valid. Please check it and try again.";
+      } else if (errorMessage.includes("Temporary invite code missing")) {
+        description =
+          "Please enter the invitation code from your administrator.";
+      } else if (errorMessage.includes("User already in organization")) {
+        description = "You're already a member of this organization.";
+      } else if (
+        errorMessage.includes("You must join an existing organization")
+      ) {
+        description =
+          "Please select Join Organization and enter your invitation code.";
+      }
+
       toaster.create({
         title: "Error",
-        description: "Please try again",
+        description,
         type: "error",
         duration: 9000,
         closable: true,
       });
     }
   };
-
   useEffect(() => {
     if (!onboardingSelection.isFetched) return;
     if (!onboardingSelection.data) return;

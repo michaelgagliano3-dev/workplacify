@@ -11,6 +11,7 @@ import { officeRouter } from "./office";
 import { officeSettingRouter } from "./officeSetting";
 import { onboardingSelectionRouter } from "./onboardingSelection";
 import { organizationRouter } from "./organization";
+import { roomReservationRouter } from "./roomReservation";
 import { scheduleRouter } from "./schedule";
 import { userRouter } from "./user";
 
@@ -23,6 +24,7 @@ export const appRouter = router({
   organization: organizationRouter,
   user: userRouter,
   schedule: scheduleRouter,
+  roomReservation: roomReservationRouter,
   discord: discordRouter,
   floorDesk: floorDeskRouter,
   officeSetting: officeSettingRouter,

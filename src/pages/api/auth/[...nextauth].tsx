@@ -6,8 +6,7 @@ import { MicrosoftEntraProvider } from "../../../next-auth-providers/MicrosoftEn
 import { prisma } from "../../../server/prisma";
 
 const isGoogleAuthProviderConfigured = Boolean(
-  typeof process.env.GOOGLE_CLIENT_ID === "string" &&
-    typeof process.env.GOOGLE_CLIENT_SECRET === "string",
+  process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET,
 );
 
 const googleProvider = GoogleProvider({
@@ -16,17 +15,14 @@ const googleProvider = GoogleProvider({
 });
 
 const isMicrosoftEntraProviderConfigured = Boolean(
-  typeof process.env.MICROSOFT_ENTRA_CLIENT_ID === "string" &&
-    typeof process.env.MICROSOFT_ENTRA_CLIENT_SECRET === "string" &&
-    typeof process.env.MICROSOFT_ENTRA_ISSUER === "string",
+  process.env.MICROSOFT_ENTRA_CLIENT_ID &&
+    process.env.MICROSOFT_ENTRA_CLIENT_SECRET &&
+    process.env.MICROSOFT_ENTRA_ISSUER,
 );
 
 const microsoftEntraProvider = MicrosoftEntraProvider({
-  // Essentials > Application (client) ID
   clientId: process.env.MICROSOFT_ENTRA_CLIENT_ID!,
-  // Certificates & secrets > Value
   clientSecret: process.env.MICROSOFT_ENTRA_CLIENT_SECRET!,
-  // Endpoints > WS-Federation sign-on endpoint
   issuer: process.env.MICROSOFT_ENTRA_ISSUER!,
 });
 
@@ -39,6 +35,22 @@ export const nextAuthOptions: AuthOptions = {
     ...(isMicrosoftEntraProviderConfigured ? [microsoftEntraProvider] : []),
   ],
   callbacks: {
+    async signIn({ account, profile }) {
+      if (account?.provider === "google") {
+        const email = profile?.email;
+
+        if (
+          !email ||
+          !email.toLowerCase().endsWith("@emsb.qc.ca") ||
+          (profile as { email_verified?: boolean })?.email_verified !== true
+        ) {
+          return false;
+        }
+      }
+
+      return true;
+    },
+
     session: (props) => {
       return {
         ...props.session,
@@ -50,4 +62,5 @@ export const nextAuthOptions: AuthOptions = {
     },
   },
 };
+
 export default NextAuth(nextAuthOptions);
