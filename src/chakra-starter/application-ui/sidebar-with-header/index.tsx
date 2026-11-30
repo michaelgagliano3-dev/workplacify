@@ -30,6 +30,10 @@ export const SidebarBrandWithHeader = (props: SideNavigationProps) => {
     setIsSidebarOpen(!isSidebarOpen);
   };
 
+  const closeSidebar = () => {
+    setIsSidebarOpen(false);
+  };
+
   if (!variants) return null;
 
   return (
@@ -37,7 +41,7 @@ export const SidebarBrandWithHeader = (props: SideNavigationProps) => {
       <Sidebar
         variant={variants.navigation}
         isOpen={isSidebarOpen}
-        onClose={toggleSidebar}
+        onClose={closeSidebar}
         isUserAdmin={isUserAdmin}
         isUserSetup={true}
       />

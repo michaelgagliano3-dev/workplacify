@@ -31,7 +31,7 @@ const SidebarContent = (props: SidebarContentProps) => {
       {isUserSetup ? (
         <>
           <VStack>
-            <Box width={"100%"}>
+            <Box width={"100%"} onClick={props.onClick}>
               <SidebarMainPaths />
             </Box>
             <VStack gap={"8"} width={"100%"} paddingTop={"8"}>
@@ -69,32 +69,30 @@ export const Sidebar = ({
       />
     </Box>
   ) : (
-    <>
-      <Drawer.Root
-        open={isOpen}
-        placement="start"
-        onOpenChange={(details) => {
-          if (!details.open) {
-            onClose;
-          }
-        }}
-      >
-        <Portal>
-          <Drawer.Backdrop />
-          <Drawer.Positioner>
-            <Drawer.Content>
-              <Drawer.Header>workplacify.com</Drawer.Header>
-              <Drawer.Body>
-                <SidebarContent
-                  isUserAdmin={isUserAdmin}
-                  isUserSetup={isUserSetup}
-                  onClick={onClose}
-                />
-              </Drawer.Body>
-            </Drawer.Content>
-          </Drawer.Positioner>
-        </Portal>
-      </Drawer.Root>
-    </>
+    <Drawer.Root
+      open={isOpen}
+      placement="start"
+      onOpenChange={(details) => {
+        if (!details.open) {
+          onClose();
+        }
+      }}
+    >
+      <Portal>
+        <Drawer.Backdrop />
+        <Drawer.Positioner>
+          <Drawer.Content>
+            <Drawer.Header>workplacify.com</Drawer.Header>
+            <Drawer.Body>
+              <SidebarContent
+                isUserAdmin={isUserAdmin}
+                isUserSetup={isUserSetup}
+                onClick={onClose}
+              />
+            </Drawer.Body>
+          </Drawer.Content>
+        </Drawer.Positioner>
+      </Portal>
+    </Drawer.Root>
   );
 };
