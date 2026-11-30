@@ -745,20 +745,21 @@ const RoomReservationsPage = () => {
 
     try {
       for (const submission of submissions) {
-        await addStudentsMutation.mutateAsync({
-          day: submission.date,
-          period: submission.period as "P1" | "P2" | "P3" | "P4",
-          students: submission.students.map((student) => ({
-            name: student.name,
-            supportType: student.supportType as
-              | "QUIET_WORKSPACE"
-              | "ASSISTIVE_TECHNOLOGY"
-              | "INDIVIDUAL_SUPPORT"
-              | "SCRIBE"
-              | "OTHER",
-            supportNotes: student.supportNotes || undefined,
-          })),
-        });
+        day: submission.date.slice(0, 10),
+          await addStudentsMutation.mutateAsync({
+            day: "2026-11-30",
+            period: submission.period as "P1" | "P2" | "P3" | "P4",
+            students: submission.students.map((student) => ({
+              name: student.name,
+              supportType: student.supportType as
+                | "QUIET_WORKSPACE"
+                | "ASSISTIVE_TECHNOLOGY"
+                | "INDIVIDUAL_SUPPORT"
+                | "SCRIBE"
+                | "OTHER",
+              supportNotes: student.supportNotes || undefined,
+            })),
+          });
 
         submittedIds[submission.date] = [
           ...(submittedIds[submission.date] ?? []),

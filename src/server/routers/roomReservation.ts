@@ -113,7 +113,7 @@ export const roomReservationRouter = router({
   addStudents: protectedProcedure
     .input(
       z.object({
-        day: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),
+        day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
         period: z.enum(["P1", "P2", "P3", "P4"]),
         students: z.array(studentSchema).min(1).max(15),
       }),
