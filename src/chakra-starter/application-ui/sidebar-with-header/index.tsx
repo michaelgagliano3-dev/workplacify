@@ -45,33 +45,51 @@ export const SidebarBrandWithHeader = (props: SideNavigationProps) => {
         isUserAdmin={isUserAdmin}
         isUserSetup={true}
       />
-      <Box marginLeft={(!variants.navigationButton && 300) || 0} flex={1}>
+
+      <Box
+        marginLeft={(!variants.navigationButton && 300) || 0}
+        flex={1}
+        minHeight="100vh"
+        background="#F4F6FA"
+      >
         {variants.navigationButton && (
-          <Box paddingLeft={3} paddingTop={2} onClick={toggleSidebar}>
+          <Box
+            display="flex"
+            alignItems="center"
+            gap={2}
+            paddingX={3}
+            paddingY={2}
+            background="white"
+            borderBottom="1px solid"
+            borderColor="gray.200"
+          >
             <IconButton
               aria-label="Toggle sidebar"
-              colorPalette="blackAlpha"
+              colorPalette="blue"
               variant="ghost"
+              onClick={toggleSidebar}
             >
               <FiMenu />
             </IconButton>
+
             <Link
-              colorPalette="gray"
-              textDecoration={"none"}
-              _hover={{
-                textDecoration: "none",
-              }}
+              color="blue.800"
+              fontWeight="semibold"
+              textDecoration="none"
+              _hover={{ textDecoration: "none" }}
+              onClick={toggleSidebar}
             >
               Menu
             </Link>
           </Box>
         )}
+
         <Box
-          paddingX={{ base: 2, lg: "4" }}
-          paddingY={{ base: 0, lg: "4" }}
-          display={"flex"}
-          minHeight={"100vh"}
-          flexDirection={"column"}
+          paddingX={{ base: 3, md: 5, lg: 6 }}
+          paddingY={{ base: 4, md: 6 }}
+          display="flex"
+          minHeight={variants.navigationButton ? "calc(100vh - 57px)" : "100vh"}
+          flexDirection="column"
         >
           {props.children}
         </Box>

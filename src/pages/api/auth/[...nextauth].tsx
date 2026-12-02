@@ -29,6 +29,9 @@ const microsoftEntraProvider = MicrosoftEntraProvider({
 const adapter = PrismaAdapter(prisma);
 
 export const nextAuthOptions: AuthOptions = {
+  pages: {
+    signIn: "/signin",
+  },
   adapter,
   providers: [
     ...(isGoogleAuthProviderConfigured ? [googleProvider] : []),

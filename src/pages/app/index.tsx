@@ -1,187 +1,287 @@
 import {
-  Badge,
   Box,
   Button,
   CloseButton,
   Container,
   Drawer,
   Grid,
-  GridItem,
-  HStack,
   Heading,
-  Icon,
+  Link,
   Portal,
-  Skeleton,
   Text,
   Textarea,
   VStack,
 } from "@chakra-ui/react";
 import { GetServerSideProps } from "next";
-import { useTranslations } from "next-intl";
+import NextLink from "next/link";
 import { useState } from "react";
-import { MdOutlineFeedback, MdOutlineTry } from "react-icons/md";
+import { FiCalendar, FiMessageSquare, FiMonitor } from "react-icons/fi";
 
-import { useGetStartedModules } from "../../hooks/useGetStartedModules";
 import { getMessages } from "../../messages/getMessages";
 import { appAuthRedirect } from "../../server/nextMiddleware/appAuthRedirect";
 import { trpc } from "../../utils/trpc";
 
 const AppPage = () => {
-  const t = useTranslations("AppPage");
   const sendFeedbackMutation = trpc.discord.sendFeedback.useMutation();
   const [isFeedbackDrawerOpen, setIsFeedbackDrawerOpen] = useState(false);
   const [feedbackText, setFeedbackText] = useState("");
-  const { isLoading, modules } = useGetStartedModules();
+
+  const sendFeedback = async () => {
+    await sendFeedbackMutation.mutateAsync({
+      feedback: feedbackText,
+    });
+    setFeedbackText("");
+    setIsFeedbackDrawerOpen(false);
+  };
+
   return (
     <Drawer.Root
-      size={"md"}
+      size="md"
       open={isFeedbackDrawerOpen}
-      placement={"end"}
+      placement="end"
       onOpenChange={(details) => {
         setIsFeedbackDrawerOpen(details.open);
       }}
     >
-      <Container maxW={"container.2xl"} paddingX={{ base: "2", lg: "4" }}>
-        <Box
-          paddingX={{ base: "6", lg: "16" }}
-          paddingTop={{ base: "4", lg: "12" }}
-          background={"gray.50"}
-          borderRadius={4}
-          overflow={"hidden"}
-          boxShadow={"xl"}
-        >
-          <Box>
-            <Heading
-              as={"h2"}
-              fontSize={{ base: "lg", lg: "2xl" }}
-              color={"gray.700"}
+      <Container maxW="container.xl" paddingX={{ base: 2, md: 4 }}>
+        <VStack align="stretch" gap={8}>
+          <Box
+            background="#17469E"
+            color="white"
+            borderRadius="2xl"
+            padding={{ base: 6, md: 10 }}
+            boxShadow="md"
+          >
+            <Text
+              fontSize="sm"
+              fontWeight="semibold"
+              color="#DBEAFE"
+              marginBottom={2}
+              letterSpacing="wide"
             >
-              {t("startBoxHeading")}
-            </Heading>
-          </Box>
-          <Box paddingTop={4}>
-            <Grid
-              templateColumns={{ base: "repeat(1, 1fr)", lg: "repeat(3, 1fr)" }}
-              gap={2}
-            >
-              {modules.map((module) => {
-                const { uuid, Component } = module;
+              LESTER B. PEARSON HIGH SCHOOL
+            </Text>
 
-                return (
-                  <Skeleton loading={isLoading} key={uuid}>
-                    <GridItem w="100%" h={"100%"}>
-                      <Component />
-                    </GridItem>
-                  </Skeleton>
-                );
-              })}
-              <GridItem w="100%">
-                <VStack
-                  paddingY={{ base: 4, lg: 0 }}
-                  gap={{ base: 2, lg: 4 }}
-                  alignItems={"flex-start"}
-                >
-                  <HStack gap={{ base: 2, lg: 4 }} alignItems={"flex-start"}>
-                    <Icon
-                      transform={"translateY(8px)"}
-                      color={"gray.500"}
-                      as={MdOutlineTry}
-                    />
-                    <Box>
-                      <Badge colorPalette="yellow">{t("trialLabel")}</Badge>
-                      <Text>
-                        {t("trialDaysLeft", {
-                          daysLeft: 90,
-                          trialDuration: 90,
-                        })}
-                      </Text>
+            <Heading
+              as="h1"
+              fontSize={{ base: "2xl", md: "4xl" }}
+              marginBottom={3}
+            >
+              Welcome to The Learning Centre
+            </Heading>
+
+            <Text
+              fontSize={{ base: "sm", md: "md" }}
+              color="#E5EDFF"
+              maxW="650px"
+              lineHeight="tall"
+            >
+              Your central hub for TLC reservations and Assistive Technology.
+            </Text>
+          </Box>
+
+          <Box>
+            <Heading as="h2" fontSize="xl" color="gray.800" marginBottom={2}>
+              Quick Access
+            </Heading>
+
+            <Grid
+              templateColumns={{ base: "1fr", md: "repeat(2, 1fr)" }}
+              gap={5}
+            >
+              <Link
+                asChild
+                textDecoration="none"
+                _hover={{ textDecoration: "none" }}
+              >
+                <NextLink href="/app/room-reservations">
+                  <Box
+                    background="white"
+                    borderRadius="xl"
+                    padding={6}
+                    border="1px solid"
+                    borderColor="gray.200"
+                    boxShadow="sm"
+                    transition="all 0.2s"
+                    _hover={{
+                      borderColor: "#3268BC",
+                      boxShadow: "md",
+                      transform: "translateY(-2px)",
+                    }}
+                    height="100%"
+                  >
+                    <Box
+                      background="#E8F0FE"
+                      color="#17469E"
+                      borderRadius="lg"
+                      width="48px"
+                      height="48px"
+                      display="flex"
+                      alignItems="center"
+                      justifyContent="center"
+                      marginBottom={4}
+                    >
+                      <FiCalendar size={24} />
                     </Box>
-                  </HStack>
-                  <HStack gap={{ base: 2, lg: 4 }} alignItems={"flex-start"}>
-                    <Icon
-                      transform={"translateY(4px)"}
-                      color={"gray.500"}
-                      as={MdOutlineFeedback}
-                    />
-                    <VStack gap={{ base: 1, lg: 3 }} alignItems={"flex-start"}>
-                      <Heading as={"h3"} fontSize={"sm"} color={"gray.700"}>
-                        {t("feedbackHeading")}
-                      </Heading>
-                      <Drawer.Trigger asChild>
-                        <Button
-                          size={"sm"}
-                          variant={"outline"}
-                          colorPalette="orange"
-                          color={"orange.400"}
-                          textDecoration={"none"}
-                          _hover={{
-                            textDecoration: "none",
-                            color: "orange.500",
-                          }}
-                          onClick={() => {
-                            setIsFeedbackDrawerOpen(true);
-                          }}
-                        >
-                          {t("feedbackButton")}
-                        </Button>
-                      </Drawer.Trigger>
-                    </VStack>
-                  </HStack>
-                </VStack>
-              </GridItem>
+
+                    <Heading
+                      as="h3"
+                      fontSize="lg"
+                      color="gray.800"
+                      marginBottom={2}
+                    >
+                      Room Reservations
+                    </Heading>
+
+                    <Text color="gray.600" fontSize="sm" lineHeight="tall">
+                      Reserve spaces in the Learning Centre for students
+                      requiring additional support.
+                    </Text>
+
+                    <Text
+                      color="#17469E"
+                      fontWeight="semibold"
+                      fontSize="sm"
+                      marginTop={5}
+                    >
+                      Go to Room Reservations →
+                    </Text>
+                  </Box>
+                </NextLink>
+              </Link>
+
+              <Box
+                background="white"
+                borderRadius="xl"
+                padding={6}
+                border="1px solid"
+                borderColor="gray.200"
+                boxShadow="sm"
+                height="100%"
+              >
+                <Box
+                  background="#F1F3F5"
+                  color="gray.600"
+                  borderRadius="lg"
+                  width="48px"
+                  height="48px"
+                  display="flex"
+                  alignItems="center"
+                  justifyContent="center"
+                  marginBottom={4}
+                >
+                  <FiMonitor size={24} />
+                </Box>
+
+                <Heading
+                  as="h3"
+                  fontSize="lg"
+                  color="gray.800"
+                  marginBottom={2}
+                >
+                  Laptop Reservations
+                </Heading>
+
+                <Text color="gray.600" fontSize="sm" lineHeight="tall">
+                  A future space to reserve school laptops for classroom use.
+                </Text>
+
+                <Text
+                  color="gray.500"
+                  fontWeight="semibold"
+                  fontSize="sm"
+                  marginTop={5}
+                >
+                  Coming Soon
+                </Text>
+              </Box>
             </Grid>
           </Box>
-        </Box>
-        <Portal>
-          <Drawer.Backdrop />
-          <Drawer.Positioner>
-            <Drawer.Content>
-              <Drawer.Header>
-                <Drawer.Title>Request a feature</Drawer.Title>
-              </Drawer.Header>
-              <Drawer.Body>
-                <Textarea
-                  value={feedbackText}
-                  onChange={(e) => {
-                    setFeedbackText(e.target.value);
-                  }}
-                  rows={10}
-                  placeholder="Type here..."
-                />
-              </Drawer.Body>
-              <Drawer.Footer>
-                <Button
-                  variant="outline"
-                  mr={3}
-                  onClick={() => {
-                    setIsFeedbackDrawerOpen(false);
-                  }}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  colorPalette="orange"
-                  backgroundColor={"orange.400"}
-                  _hover={{
-                    backgroundColor: "orange.500",
-                  }}
-                  onClick={async () => {
-                    await sendFeedbackMutation.mutateAsync({
-                      feedback: feedbackText,
-                    });
-                    setIsFeedbackDrawerOpen(false);
-                  }}
-                >
-                  Send
-                </Button>
-              </Drawer.Footer>
-              <Drawer.CloseTrigger asChild>
-                <CloseButton size="sm" />
-              </Drawer.CloseTrigger>
-            </Drawer.Content>
-          </Drawer.Positioner>
-        </Portal>
+
+          <Box
+            background="white"
+            borderRadius="xl"
+            padding={{ base: 5, md: 6 }}
+            border="1px solid"
+            borderColor="gray.200"
+            display="flex"
+            flexDirection={{ base: "column", md: "row" }}
+            alignItems={{ base: "flex-start", md: "center" }}
+            justifyContent="space-between"
+            gap={4}
+          >
+            <Box>
+              <Heading as="h2" fontSize="md" color="gray.800" marginBottom={1}>
+                Help us improve
+              </Heading>
+              <Text color="gray.600" fontSize="sm">
+                Have a suggestion or noticed something we could do better? We
+                would love to hear from you.
+              </Text>
+            </Box>
+
+            <Button
+              colorPalette="blue"
+              background="#17469E"
+              _hover={{ background: "#2459AA" }}
+              onClick={() => setIsFeedbackDrawerOpen(true)}
+              flexShrink={0}
+            >
+              <FiMessageSquare />
+              Send Feedback
+            </Button>
+          </Box>
+        </VStack>
       </Container>
+
+      <Portal>
+        <Drawer.Backdrop />
+        <Drawer.Positioner>
+          <Drawer.Content>
+            <Drawer.Header>
+              <Drawer.Title>Send Feedback</Drawer.Title>
+            </Drawer.Header>
+
+            <Drawer.Body>
+              <Text color="gray.600" fontSize="sm" marginBottom={3}>
+                Share a suggestion, report an issue, or let us know how we can
+                improve The Learning Centre.
+              </Text>
+
+              <Textarea
+                value={feedbackText}
+                onChange={(e) => setFeedbackText(e.target.value)}
+                rows={10}
+                placeholder="Type your feedback here..."
+              />
+            </Drawer.Body>
+
+            <Drawer.Footer>
+              <Button
+                variant="outline"
+                onClick={() => setIsFeedbackDrawerOpen(false)}
+              >
+                Cancel
+              </Button>
+
+              <Button
+                colorPalette="blue"
+                background="#17469E"
+                _hover={{ background: "#2459AA" }}
+                disabled={!feedbackText.trim()}
+                loading={sendFeedbackMutation.isLoading}
+                onClick={sendFeedback}
+              >
+                Send Feedback
+              </Button>
+            </Drawer.Footer>
+
+            <Drawer.CloseTrigger asChild>
+              <CloseButton size="sm" />
+            </Drawer.CloseTrigger>
+          </Drawer.Content>
+        </Drawer.Positioner>
+      </Portal>
     </Drawer.Root>
   );
 };
@@ -190,6 +290,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
   const { redirect, session } = await appAuthRedirect({
     context,
   });
+
   if (redirect) return { redirect };
 
   const messages = await getMessages(context);

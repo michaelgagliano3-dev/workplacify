@@ -282,6 +282,7 @@ model ReservedStudent {
   name                String
   supportType         StudentSupportType  @map("support_type")
   supportNotes        String?             @map("support_notes")
+  additionalDetails   String?             @map("additional_details")
   periodReservationId String              @map("period_reservation_id")
   periodReservation   PeriodReservation   @relation(fields: [periodReservationId], references: [id], onDelete: Cascade)
   createdAt           DateTime            @default(now()) @map("created_at")

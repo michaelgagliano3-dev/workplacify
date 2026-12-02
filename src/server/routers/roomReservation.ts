@@ -14,6 +14,7 @@ const studentSchema = z.object({
     "OTHER",
   ]),
   supportNotes: z.string().optional(),
+  additionalDetails: z.string().optional(),
 });
 
 const requireOrganizationId = (
@@ -68,6 +69,48 @@ export const roomReservationRouter = router({
       });
 
       return reservations;
+    }),
+
+  getReservationDatesForMonth: protectedProcedure
+    .input(
+      z.object({
+        month: z.string().regex(/^\d{4}-\d{2}$/),
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      const organizationId = requireOrganizationId(ctx.user.organizationId);
+
+      const startDate = new Date(`${input.month}-01T00:00:00.000Z`);
+      const endDate = new Date(
+        Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth() + 1, 1),
+      );
+
+      const reservations = await prisma.roomReservation.findMany({
+        where: {
+          organizationId,
+          date: {
+            gte: startDate,
+            lt: endDate,
+          },
+          ...(ctx.user.userRole === "ADMIN" ? {} : { teacherId: ctx.user.id }),
+          periods: {
+            some: {
+              students: {
+                some: {},
+              },
+            },
+          },
+        },
+        select: {
+          date: true,
+        },
+        distinct: ["date"],
+        orderBy: {
+          date: "asc",
+        },
+      });
+
+      return reservations.map(({ date }) => date.toISOString().slice(0, 10));
     }),
 
   getPeriodCountsForDay: protectedProcedure
@@ -189,6 +232,7 @@ export const roomReservationRouter = router({
               name: student.name,
               supportType: student.supportType,
               supportNotes: student.supportNotes,
+              additionalDetails: student.additionalDetails,
               periodReservationId: periodReservation.id,
             })),
           });
@@ -269,6 +313,7 @@ export const roomReservationRouter = router({
                 name: input.student.name,
                 supportType: input.student.supportType,
                 supportNotes: input.student.supportNotes,
+                additionalDetails: input.student.additionalDetails,
               },
             });
 
@@ -346,6 +391,7 @@ export const roomReservationRouter = router({
               name: input.student.name,
               supportType: input.student.supportType,
               supportNotes: input.student.supportNotes,
+              additionalDetails: input.student.additionalDetails,
             },
           });
 

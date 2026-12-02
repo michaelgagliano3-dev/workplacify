@@ -12,22 +12,26 @@ export type MenuItemProps = {
   onClick?: () => void;
   href?: string;
   isActive?: boolean;
+  isSubmenu?: boolean;
 };
 
 const MenuItemContent: React.FC<MenuItemProps> = (props) => {
+  const itemColor = props.isSubmenu ? "gray.800" : "white";
+
   return (
     <MenuItemWrapper
       isActive={props.isActive}
       onClick={props.onClick}
-      color={"gray.500"}
+      color={itemColor}
     >
-      <Box display={"flex"} alignItems={"center"}>
+      <Box display="flex" alignItems="center">
         <Icon
           as={props.icon}
-          color={props.isIconSelected ? "green.500" : undefined}
-          strokeWidth={"3px"}
+          color={props.isSubmenu ? "gray.700" : "white"}
+          boxSize={5}
+          strokeWidth="2px"
         />
-        <Text fontSize="sm" marginLeft={"2"} fontWeight={"semibold"}>
+        <Text fontSize="sm" marginLeft={3} fontWeight="semibold">
           {props.title}
         </Text>
       </Box>
@@ -39,8 +43,8 @@ export const MenuItem: React.FC<MenuItemProps> = (props) => {
   return props.href ? (
     <Link
       asChild
-      width={"100%"}
-      textDecoration={"none"}
+      width="100%"
+      textDecoration="none"
       _hover={{
         textDecoration: "none",
       }}

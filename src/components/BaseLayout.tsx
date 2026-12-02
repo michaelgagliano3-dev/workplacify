@@ -1,5 +1,6 @@
 import { Box } from "@chakra-ui/react";
 import Head from "next/head";
+import { useRouter } from "next/router";
 
 import { Footer } from "../chakra-starter/marketing-ui/footer";
 import { NavbarWithDrawer } from "../chakra-starter/marketing-ui/navbar-with-drawer";
@@ -9,10 +10,13 @@ type BaseLayoutProps = {
 };
 
 export const BaseLayout = (props: BaseLayoutProps) => {
+  const router = useRouter();
+  const isHomePage = router.pathname === "/" || router.pathname === "/signin";
+
   return (
     <>
       <Head>
-        <title>workplacify</title>
+        <title>The Learning Centre</title>
         <link
           rel="apple-touch-icon"
           sizes="180x180"
@@ -35,23 +39,19 @@ export const BaseLayout = (props: BaseLayoutProps) => {
         <meta name="theme-color" content="#ffffff" />
       </Head>
 
-      <Box
-        as={"main"}
-        display={"flex"}
-        minHeight={"100vh"}
-        flexDirection={"column"}
-      >
-        <NavbarWithDrawer />
+      <Box as="main" display="flex" minHeight="100vh" flexDirection="column">
+        {!isHomePage && <NavbarWithDrawer />}
 
         <Box
-          flex={"1"}
-          paddingTop={"60px"}
-          paddingBottom={{ base: 16, md: 36 }}
+          flex="1"
+          paddingTop={isHomePage ? 0 : "60px"}
+          paddingBottom={isHomePage ? 0 : { base: 16, md: 36 }}
           as="main"
         >
           {props.children}
         </Box>
-        <Footer />
+
+        {!isHomePage && <Footer />}
       </Box>
     </>
   );

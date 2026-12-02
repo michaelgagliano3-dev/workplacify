@@ -1,6 +1,5 @@
-import { Box, Drawer, Portal, VStack } from "@chakra-ui/react";
+import { Box, Drawer, Portal, Text, VStack } from "@chakra-ui/react";
 
-import { SidebarActiveItems } from "./SidebarActiveItems";
 import { SidebarMainPaths } from "./SidebarMainPaths";
 import { UserMenu } from "./UserMenu";
 
@@ -25,19 +24,30 @@ const SidebarContent = (props: SidebarContentProps) => {
     <Box
       display="flex"
       height="100%"
-      flexDirection={"column"}
-      justifyContent={"space-between"}
+      flexDirection="column"
+      justifyContent="space-between"
+      background="#17469E"
+      color="white"
+      borderRadius="xl"
+      padding={3}
     >
       {isUserSetup ? (
         <>
-          <VStack>
-            <Box width={"100%"} onClick={props.onClick}>
+          <VStack align="stretch" gap={8} width="100%">
+            <Box paddingX={3} paddingY={4}>
+              <Text fontSize="xl" fontWeight="bold" letterSpacing="tight">
+                The Learning Centre
+              </Text>
+              <Text fontSize="xs" color="blue.100" marginTop={1}>
+                Lester B. Pearson High School
+              </Text>
+            </Box>
+
+            <Box width="100%" onClick={props.onClick}>
               <SidebarMainPaths />
             </Box>
-            <VStack gap={"8"} width={"100%"} paddingTop={"8"}>
-              <SidebarActiveItems />
-            </VStack>
           </VStack>
+
           <UserMenu isUserAdmin={isUserAdmin} />
         </>
       ) : null}
@@ -56,11 +66,11 @@ export const Sidebar = ({
     <Box
       position="fixed"
       left={0}
-      p={5}
-      w="300px"
+      padding={3}
+      width="300px"
       top={0}
-      h="100%"
-      bg={isUserSetup ? "gray.50" : "transparent"}
+      height="100%"
+      background="#17469E"
     >
       <SidebarContent
         isUserAdmin={isUserAdmin}
@@ -81,9 +91,8 @@ export const Sidebar = ({
       <Portal>
         <Drawer.Backdrop />
         <Drawer.Positioner>
-          <Drawer.Content>
-            <Drawer.Header>workplacify.com</Drawer.Header>
-            <Drawer.Body>
+          <Drawer.Content background="#17469E" color="white">
+            <Drawer.Body padding={3}>
               <SidebarContent
                 isUserAdmin={isUserAdmin}
                 isUserSetup={isUserSetup}

@@ -10,18 +10,19 @@ type MenuItemWrapperProps = {
 export const MenuItemWrapper = (props: MenuItemWrapperProps) => {
   return (
     <Box
-      width={"100%"}
-      paddingX={"2"}
-      display={"flex"}
-      alignItems={"center"}
-      paddingY={"1"}
-      borderRadius={"md"}
-      justifyContent={"space-between"}
-      background={props.isActive ? "gray.200" : "transparent"}
+      width="100%"
+      paddingX={3}
+      display="flex"
+      alignItems="center"
+      paddingY={3}
+      borderRadius="lg"
+      justifyContent="space-between"
+      background={props.isActive ? "#3268BC" : "transparent"}
       _hover={{
-        background: props.isActive ? "gray.200" : "gray.100",
+        background: props.isActive ? "#3268BC" : "#2459AA",
       }}
-      cursor={"pointer"}
+      transition="background 0.2s ease"
+      cursor="pointer"
       color={props.color}
       onClick={props.onClick}
     >

@@ -2,6 +2,7 @@ import {
   Box,
   Button,
   Container,
+  Grid,
   HStack,
   Heading,
   Input,
@@ -23,6 +24,7 @@ type Student = {
   period: string;
   supportType: string;
   supportNotes: string;
+  additionalDetails: string;
   teacherId: string;
   teacherName: string;
   reservationId: string | null;
@@ -32,10 +34,12 @@ type Student = {
 const RoomReservationsPage = () => {
   const currentUserQuery = trpc.user.get.useQuery();
   const [day, setDay] = useState(new Date());
+  const [calendarMonth, setCalendarMonth] = useState(new Date());
   const [studentName, setStudentName] = useState("");
   const [selectedPeriod, setSelectedPeriod] = useState("P1");
   const [supportType, setSupportType] = useState("QUIET_WORKSPACE");
   const [supportNotes, setSupportNotes] = useState("");
+  const [additionalDetails, setAdditionalDetails] = useState("");
   const [editingDate, setEditingDate] = useState("");
   const [editingOriginalDate, setEditingOriginalDate] = useState("");
 
@@ -136,7 +140,6 @@ const RoomReservationsPage = () => {
   const [expandedTeacherGroups, setExpandedTeacherGroups] = useState<string[]>(
     [],
   );
-  const [openTeacherMenu, setOpenTeacherMenu] = useState<string | null>(null);
   const [adminView, setAdminView] = useState<"mine" | "all">("mine");
   const [shouldScrollToForm, setShouldScrollToForm] = useState(false);
   const formRef = useRef<HTMLDivElement | null>(null);
@@ -149,14 +152,36 @@ const RoomReservationsPage = () => {
   }, [showReview, shouldScrollToForm]);
 
   // Create a consistent date key.
+
   const dateKey = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+
+  const calendarMonthKey = `${calendarMonth.getFullYear()}-${String(calendarMonth.getMonth() + 1).padStart(2, "0")}`;
+
   const reservationsQuery = trpc.roomReservation.getReservationsForDay.useQuery(
     { day: dateKey },
   );
+
   const countsQuery = trpc.roomReservation.getPeriodCountsForDay.useQuery({
     day: dateKey,
   });
+
+  const reservationDatesQuery =
+    trpc.roomReservation.getReservationDatesForMonth.useQuery(
+      { month: calendarMonthKey },
+      {
+        enabled:
+          currentUserQuery.data?.userRole !== "ADMIN" || adminView === "mine",
+      },
+    );
+
+  const reservedDateKeys = new Set(
+    currentUserQuery.data?.userRole === "ADMIN" && adminView === "all"
+      ? []
+      : (reservationDatesQuery.data ?? []),
+  );
+
   const utils = trpc.useUtils();
+
   const moveStudentMutation = trpc.roomReservation.moveStudent.useMutation();
   const deleteStudentMutation =
     trpc.roomReservation.deleteStudent.useMutation();
@@ -198,6 +223,7 @@ const RoomReservationsPage = () => {
             period: periodReservation.period,
             supportType: student.supportType,
             supportNotes: student.supportNotes ?? "",
+            additionalDetails: student.additionalDetails ?? "",
             teacherId: reservation.teacher.id,
             teacherName:
               reservation.teacher.name ??
@@ -244,6 +270,7 @@ const RoomReservationsPage = () => {
     setSelectedPeriod("P1");
     setSupportType("QUIET_WORKSPACE");
     setSupportNotes("");
+    setAdditionalDetails("");
     setEditingDate("");
     setEditingOriginalDate("");
   };
@@ -313,6 +340,7 @@ const RoomReservationsPage = () => {
         period: selectedPeriod,
         supportType,
         supportNotes,
+        additionalDetails,
         teacherId: currentUser.id,
         teacherName: currentUser.name ?? currentUser.email ?? "Current Teacher",
         reservationId: null,
@@ -322,6 +350,7 @@ const RoomReservationsPage = () => {
 
     setStudentName("");
     setSupportNotes("");
+    setAdditionalDetails("");
     setSupportType("QUIET_WORKSPACE");
   };
 
@@ -399,8 +428,6 @@ const RoomReservationsPage = () => {
         ),
       }));
 
-      setOpenTeacherMenu(null);
-
       // Refresh reservations and capacity counts.
       await Promise.all([
         utils.roomReservation.getReservationsForDay.invalidate({
@@ -430,6 +457,7 @@ const RoomReservationsPage = () => {
     setSelectedPeriod(student.period);
     setSupportType(student.supportType);
     setSupportNotes(student.supportNotes);
+    setAdditionalDetails(student.additionalDetails);
     setShouldScrollToForm(true);
   };
 
@@ -472,6 +500,7 @@ const RoomReservationsPage = () => {
                 period: periodReservation.period,
                 supportType: student.supportType,
                 supportNotes: student.supportNotes ?? "",
+                additionalDetails: student.additionalDetails ?? "",
                 teacherId: reservation.teacher.id,
                 teacherName:
                   reservation.teacher.name ??
@@ -553,6 +582,7 @@ const RoomReservationsPage = () => {
       period: selectedPeriod,
       supportType,
       supportNotes,
+      additionalDetails,
       originalDate: studentBeingEdited.originalDate ?? editingOriginalDate,
     };
 
@@ -579,6 +609,7 @@ const RoomReservationsPage = () => {
               | "SCRIBE"
               | "OTHER",
             supportNotes,
+            additionalDetails,
           },
         });
 
@@ -745,21 +776,21 @@ const RoomReservationsPage = () => {
 
     try {
       for (const submission of submissions) {
-        day: submission.date.slice(0, 10),
-          await addStudentsMutation.mutateAsync({
-            day: "2026-11-30",
-            period: submission.period as "P1" | "P2" | "P3" | "P4",
-            students: submission.students.map((student) => ({
-              name: student.name,
-              supportType: student.supportType as
-                | "QUIET_WORKSPACE"
-                | "ASSISTIVE_TECHNOLOGY"
-                | "INDIVIDUAL_SUPPORT"
-                | "SCRIBE"
-                | "OTHER",
-              supportNotes: student.supportNotes || undefined,
-            })),
-          });
+        await addStudentsMutation.mutateAsync({
+          day: submission.date.slice(0, 10),
+          period: submission.period as "P1" | "P2" | "P3" | "P4",
+          students: submission.students.map((student) => ({
+            name: student.name,
+            supportType: student.supportType as
+              | "QUIET_WORKSPACE"
+              | "ASSISTIVE_TECHNOLOGY"
+              | "INDIVIDUAL_SUPPORT"
+              | "SCRIBE"
+              | "OTHER",
+            supportNotes: student.supportNotes || undefined,
+            additionalDetails: student.additionalDetails || undefined,
+          })),
+        });
 
         submittedIds[submission.date] = [
           ...(submittedIds[submission.date] ?? []),
@@ -884,6 +915,12 @@ const RoomReservationsPage = () => {
                                     Notes: {student.supportNotes}
                                   </Text>
                                 )}
+                                {student.additionalDetails && (
+                                  <Text fontSize="sm" color="gray.600">
+                                    Additional Details:{" "}
+                                    {student.additionalDetails}
+                                  </Text>
+                                )}
                                 <Button
                                   size="xs"
                                   colorScheme="blue"
@@ -947,12 +984,33 @@ const RoomReservationsPage = () => {
   return (
     <Container maxW="container.2xl" paddingX={{ base: 2, lg: 4 }}>
       <VStack align="stretch" gap={6}>
-        <Box>
-          <Heading fontSize={{ base: "xl", lg: "3xl" }}>
-            Resource Room Reservations
+        <Box
+          background="#17469E"
+          color="white"
+          borderRadius="2xl"
+          padding={{ base: 6, md: 8 }}
+          boxShadow="md"
+        >
+          <Text
+            fontSize="sm"
+            fontWeight="semibold"
+            color="#DBEAFE"
+            marginBottom={2}
+            letterSpacing="wide"
+          >
+            LESTER B. PEARSON HIGH SCHOOL
+          </Text>
+
+          <Heading
+            as="h1"
+            fontSize={{ base: "2xl", md: "3xl" }}
+            marginBottom={3}
+          >
+            Room Reservations
           </Heading>
-          <Text color="gray.500" mt={2}>
-            Prepare student reservations for multiple dates.
+
+          <Text color="#E5EDFF" fontSize={{ base: "sm", md: "md" }}>
+            Manage student reservations for the Learning Centre.
           </Text>
         </Box>
         {/* RESOURCE TEACHER VIEW SWITCH */}
@@ -961,17 +1019,28 @@ const RoomReservationsPage = () => {
             <Heading fontSize="md" mb={2}>
               Reservation View
             </Heading>
-            <HStack gap={3}>
+            <HStack gap={3} flexWrap="wrap">
               <Button
-                colorScheme="blue"
-                variant={adminView === "mine" ? "solid" : "outline"}
+                background={adminView === "mine" ? "#17469E" : "white"}
+                color={adminView === "mine" ? "white" : "#17469E"}
+                borderWidth="1px"
+                borderColor="#17469E"
+                _hover={{
+                  background: adminView === "mine" ? "#123A83" : "#EAF1FF",
+                }}
                 onClick={() => setAdminView("mine")}
               >
                 My Reservations
               </Button>
+
               <Button
-                colorScheme="blue"
-                variant={adminView === "all" ? "solid" : "outline"}
+                background={adminView === "all" ? "#17469E" : "white"}
+                color={adminView === "all" ? "white" : "#17469E"}
+                borderWidth="1px"
+                borderColor="#17469E"
+                _hover={{
+                  background: adminView === "all" ? "#123A83" : "#EAF1FF",
+                }}
                 onClick={() => setAdminView("all")}
               >
                 All Reservations
@@ -979,162 +1048,225 @@ const RoomReservationsPage = () => {
             </HStack>
           </Box>
         )}
-        {/* DATE SELECTOR */}
-        <Box borderWidth="1px" borderRadius="lg" padding={4}>
-          <Heading fontSize="lg" mb={3}>
-            Select a Date
-          </Heading>
-
-          <DayPicker
-            mode="single"
-            selected={day}
-            onSelect={(newDay) => {
-              if (newDay) {
-                resetForm();
-                setDay(newDay);
-              }
-            }}
-          />
-
-          <Box mt={3} padding={3} background="gray.50" borderRadius="md">
-            <Text fontWeight="semibold">Currently viewing:</Text>
-            <Text>{formatDate(day)}</Text>
-          </Box>
-        </Box>
-
-        {/* ADD / EDIT STUDENTS */}
-        <Box
-          ref={formRef}
-          borderWidth={editingStudentId !== null ? "2px" : "1px"}
-          borderColor={editingStudentId !== null ? "blue.400" : "gray.200"}
-          background={editingStudentId !== null ? "blue.50" : "transparent"}
-          borderRadius="lg"
-          padding={5}
+        {/* CALENDAR AND STUDENT ENTRY WORKSPACE */}
+        <Grid
+          templateColumns={{
+            base: "1fr",
+            lg: "minmax(280px, 0.85fr) minmax(0, 1.15fr)",
+          }}
+          gap={5}
+          alignItems="stretch"
         >
-          <Heading fontSize="lg" mb={4}>
-            {editingStudentId !== null ? "Edit Student" : "Add Students"}
-          </Heading>
+          {/* DATE SELECTOR */}
+          <Box
+            borderWidth="1px"
+            borderRadius="lg"
+            padding={4}
+            background="white"
+          >
+            <Heading fontSize="lg" mb={3} color="#17469E" fontWeight="bold">
+              Select a Date
+            </Heading>
 
-          {editingStudentId !== null && (
-            <Box background="blue.100" borderRadius="md" padding={3} mb={4}>
-              <Text fontWeight="bold" color="blue.800">
-                EDITING STUDENT
-              </Text>
-              <Text fontSize="sm" color="blue.800" mt={1}>
-                You are editing {studentName}. Make your changes below.
-              </Text>
+            <DayPicker
+              mode="single"
+              classNames={{
+                day_button:
+                  "outline-none focus:outline-none focus-visible:outline-none",
+              }}
+              month={calendarMonth}
+              onMonthChange={setCalendarMonth}
+              selected={day}
+              onSelect={(newDay) => {
+                if (newDay) {
+                  resetForm();
+                  setDay(newDay);
+                }
+              }}
+              modifiers={{
+                hasReservation: (date) =>
+                  reservedDateKeys.has(
+                    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`,
+                  ),
+              }}
+              modifiersStyles={{
+                hasReservation: {
+                  backgroundColor: "#DBEAFE",
+                  color: "#17469E",
+                  borderRadius: "8px",
+                },
+                today: {
+                  outline: "2px solid #17469E",
+                  outlineOffset: "-2px",
+                  borderRadius: "8px",
+                  fontWeight: "bold",
+                },
+                selected: {
+                  backgroundColor: "#17469E",
+                  color: "white",
+                  borderRadius: "8px",
+                },
+              }}
+            />
 
-              {currentUserQuery.data?.userRole === "ADMIN" && (
-                <Text
-                  fontSize="sm"
-                  color="blue.800"
-                  mt={2}
-                  fontWeight="semibold"
-                >
-                  Reservation entered by:{" "}
-                  {students.find((student) => student.id === editingStudentId)
-                    ?.teacherName ?? "Unknown teacher"}
-                </Text>
-              )}
+            <Box mt={3} padding={3} background="gray.50" borderRadius="md">
+              <Text fontWeight="semibold">Currently viewing:</Text>
+              <Text>{formatDate(day)}</Text>
             </Box>
-          )}
+          </Box>
 
-          <VStack align="stretch" gap={3}>
+          {/* ADD / EDIT STUDENTS */}
+          <Box
+            ref={formRef}
+            borderWidth={editingStudentId !== null ? "2px" : "1px"}
+            borderColor={editingStudentId !== null ? "blue.400" : "gray.200"}
+            background={editingStudentId !== null ? "blue.50" : "transparent"}
+            borderRadius="lg"
+            padding={5}
+          >
+            <Heading fontSize="lg" mb={4} color="#17469E" fontWeight="bold">
+              {editingStudentId !== null ? "Edit Student" : "Add Students"}
+            </Heading>
+
             {editingStudentId !== null && (
+              <Box background="blue.100" borderRadius="md" padding={3} mb={4}>
+                <Text fontWeight="bold" color="blue.800">
+                  EDITING STUDENT
+                </Text>
+                <Text fontSize="sm" color="blue.800" mt={1}>
+                  You are editing {studentName}. Make your changes below.
+                </Text>
+
+                {currentUserQuery.data?.userRole === "ADMIN" && (
+                  <Text
+                    fontSize="sm"
+                    color="blue.800"
+                    mt={2}
+                    fontWeight="semibold"
+                  >
+                    Reservation entered by:{" "}
+                    {students.find((student) => student.id === editingStudentId)
+                      ?.teacherName ?? "Unknown teacher"}
+                  </Text>
+                )}
+              </Box>
+            )}
+
+            <VStack align="stretch" gap={3}>
+              {editingStudentId !== null && (
+                <Box>
+                  <Text mb={1} fontWeight="semibold">
+                    Reservation Date
+                  </Text>
+                  <Input
+                    type="date"
+                    value={editingDate}
+                    onChange={(e) => setEditingDate(e.target.value)}
+                  />
+                  <Text fontSize="xs" color="gray.600" mt={1}>
+                    Changing this date will move the student to the new day.
+                  </Text>
+                </Box>
+              )}
               <Box>
                 <Text mb={1} fontWeight="semibold">
-                  Reservation Date
+                  Period
+                </Text>
+                <select
+                  value={selectedPeriod}
+                  onChange={(e) => setSelectedPeriod(e.target.value)}
+                >
+                  <option value="P1">Period 1</option>
+                  <option value="P2">Period 2</option>
+                  <option value="P3">Period 3</option>
+                  <option value="P4">Period 4</option>
+                </select>
+              </Box>
+
+              <Box>
+                <Text mb={1} fontWeight="semibold">
+                  Student Name
                 </Text>
                 <Input
-                  type="date"
-                  value={editingDate}
-                  onChange={(e) => setEditingDate(e.target.value)}
+                  background="white"
+                  placeholder="Enter student name"
+                  value={studentName}
+                  onChange={(e) => setStudentName(e.target.value)}
                 />
-                <Text fontSize="xs" color="gray.600" mt={1}>
-                  Changing this date will move the student to the new day.
-                </Text>
               </Box>
-            )}
-            <Box>
-              <Text mb={1} fontWeight="semibold">
-                Period
-              </Text>
-              <select
-                value={selectedPeriod}
-                onChange={(e) => setSelectedPeriod(e.target.value)}
-              >
-                <option value="P1">Period 1</option>
-                <option value="P2">Period 2</option>
-                <option value="P3">Period 3</option>
-                <option value="P4">Period 4</option>
-              </select>
-            </Box>
 
-            <Box>
-              <Text mb={1} fontWeight="semibold">
-                Student Name
-              </Text>
-              <Input
-                placeholder="Enter student name"
-                value={studentName}
-                onChange={(e) => setStudentName(e.target.value)}
-              />
-            </Box>
-
-            <Box>
-              <Text mb={1} fontWeight="semibold">
-                Support Required
-              </Text>
-              <select
-                value={supportType}
-                onChange={(e) => setSupportType(e.target.value)}
-              >
-                <option value="QUIET_WORKSPACE">Quiet Workspace</option>
-                <option value="ASSISTIVE_TECHNOLOGY">
-                  Assistive Technology
-                </option>
-                <option value="INDIVIDUAL_SUPPORT">Individual Support</option>
-                <option value="SCRIBE">Scribe</option>
-                <option value="OTHER">Other</option>
-              </select>
-            </Box>
-
-            {supportType === "OTHER" && (
               <Box>
                 <Text mb={1} fontWeight="semibold">
-                  Additional Details
+                  Support Required
+                </Text>
+                <select
+                  value={supportType}
+                  onChange={(e) => setSupportType(e.target.value)}
+                >
+                  <option value="QUIET_WORKSPACE">Quiet Workspace</option>
+                  <option value="ASSISTIVE_TECHNOLOGY">
+                    Assistive Technology
+                  </option>
+                  <option value="INDIVIDUAL_SUPPORT">Individual Support</option>
+                  <option value="SCRIBE">Scribe</option>
+                  <option value="OTHER">Other</option>
+                </select>
+              </Box>
+
+              {supportType === "OTHER" && (
+                <Box>
+                  <Text mb={1} fontWeight="semibold">
+                    Other Support
+                  </Text>
+                  <Textarea
+                    background="white"
+                    placeholder="Explain the support required"
+                    value={supportNotes}
+                    onChange={(e) => setSupportNotes(e.target.value)}
+                  />
+                </Box>
+              )}
+
+              <Box>
+                <Text mb={1} fontWeight="semibold">
+                  Additional Details (Optional)
                 </Text>
                 <Textarea
-                  placeholder="Explain the support required"
-                  value={supportNotes}
-                  onChange={(e) => setSupportNotes(e.target.value)}
+                  background="white"
+                  placeholder="Add any comments for the Resource Teacher"
+                  value={additionalDetails}
+                  onChange={(e) => setAdditionalDetails(e.target.value)}
                 />
               </Box>
-            )}
 
-            {editingStudentId !== null ? (
-              <HStack gap={3}>
-                <Button colorScheme="blue" flex="1" onClick={saveStudentEdit}>
-                  Save Changes
-                </Button>
+              {editingStudentId !== null ? (
+                <HStack gap={3}>
+                  <Button colorScheme="blue" flex="1" onClick={saveStudentEdit}>
+                    Save Changes
+                  </Button>
 
+                  <Button
+                    colorScheme="gray"
+                    variant="outline"
+                    flex="1"
+                    onClick={resetForm}
+                  >
+                    Cancel Edit
+                  </Button>
+                </HStack>
+              ) : (
                 <Button
-                  colorScheme="gray"
-                  variant="outline"
-                  flex="1"
-                  onClick={resetForm}
+                  background="#17469E"
+                  color="white"
+                  _hover={{ background: "#123A83" }}
+                  onClick={addStudent}
                 >
-                  Cancel Edit
+                  + Add Student to Reservation
                 </Button>
-              </HStack>
-            ) : (
-              <Button colorScheme="blue" onClick={addStudent}>
-                + Add Student
-              </Button>
-            )}
-          </VStack>
-        </Box>
-
+              )}
+            </VStack>
+          </Box>
+        </Grid>
         {/* DAILY RESERVATIONS */}
         <Box borderWidth="1px" borderRadius="lg" padding={5}>
           <Box
@@ -1262,104 +1394,83 @@ const RoomReservationsPage = () => {
                           return (
                             <Box key={teacher.teacherId}>
                               {isAdmin && (
-                                <VStack align="stretch" gap={1}>
-                                  <HStack gap={2}>
-                                    <Button
-                                      size="xs"
-                                      variant="ghost"
-                                      colorScheme="gray"
-                                      onClick={() =>
-                                        setOpenTeacherMenu(
-                                          openTeacherMenu === groupKey
-                                            ? null
-                                            : groupKey,
-                                        )
-                                      }
-                                    >
-                                      ⋮
-                                    </Button>
+                                <Box
+                                  as="button"
+                                  width="100%"
+                                  textAlign="left"
+                                  padding={2}
+                                  borderRadius="md"
+                                  background="gray.50"
+                                  onClick={() => toggleTeacherGroup(groupKey)}
+                                >
+                                  <HStack
+                                    justify="space-between"
+                                    align="center"
+                                    width="100%"
+                                  >
+                                    <VStack align="start" gap={0}>
+                                      <Text
+                                        fontWeight="bold"
+                                        fontSize="sm"
+                                        color="blue.600"
+                                      >
+                                        {teacher.teacherName}
+                                      </Text>
+                                      <Text fontSize="xs" color="gray.500">
+                                        {teacherStudents.length} students
+                                      </Text>
+                                    </VStack>
 
-                                    <Box
-                                      as="button"
-                                      flex="1"
-                                      textAlign="left"
-                                      padding={2}
-                                      borderRadius="md"
-                                      background="gray.50"
-                                      onClick={() =>
-                                        toggleTeacherGroup(groupKey)
+                                    <Text
+                                      fontSize="xl"
+                                      fontWeight="bold"
+                                      color="#17469E"
+                                      lineHeight="1"
+                                      transform={
+                                        expandedTeacherGroups.includes(groupKey)
+                                          ? "rotate(90deg)"
+                                          : "rotate(0deg)"
                                       }
+                                      transition="transform 0.2s ease"
                                     >
-                                      <HStack justify="space-between">
-                                        <Text
-                                          fontWeight="bold"
-                                          fontSize="sm"
-                                          color="blue.600"
-                                        >
-                                          {teacher.teacherName}
-                                        </Text>
-
-                                        <HStack gap={2}>
-                                          <Text fontSize="xs" color="gray.500">
-                                            {teacherStudents.length} students
-                                          </Text>
-                                          <Text fontSize="sm">
-                                            {expandedTeacherGroups.includes(
-                                              groupKey,
-                                            )
-                                              ? "▼"
-                                              : "▶"}
-                                          </Text>
-                                        </HStack>
-                                      </HStack>
-                                    </Box>
+                                      ›
+                                    </Text>
                                   </HStack>
-
-                                  {openTeacherMenu === groupKey && (
-                                    <Button
-                                      size="xs"
-                                      colorScheme="red"
-                                      variant="ghost"
-                                      justifyContent="flex-start"
-                                      onClick={() =>
-                                        cancelTeacherReservation(
-                                          teacher.teacherName,
-                                          teacherStudents[0]?.reservationId ??
-                                            "",
-                                        )
-                                      }
-                                    >
-                                      Cancel Entire Day&apos;s Reservations
-                                    </Button>
-                                  )}
-                                </VStack>
+                                </Box>
                               )}
 
                               {(!isAdmin ||
                                 expandedTeacherGroups.includes(groupKey)) && (
-                                <VStack align="stretch" gap={2}>
+                                <VStack align="stretch" gap={1}>
                                   {teacherStudents.map((student) => (
                                     <Box
                                       key={student.id}
                                       borderWidth="1px"
                                       borderRadius="md"
-                                      padding={2}
+                                      padding={1.5}
+                                      background="white"
                                     >
-                                      <Text fontWeight="semibold">
+                                      <Text fontWeight="semibold" fontSize="sm">
                                         {student.name}
                                       </Text>
 
-                                      <Text fontSize="sm" color="gray.600">
+                                      <Text fontSize="xs" color="gray.600">
                                         {supportLabel(student.supportType)}
                                       </Text>
 
                                       {student.supportNotes && (
-                                        <Text fontSize="sm" color="gray.600">
-                                          Notes: {student.supportNotes}
+                                        <Text fontSize="xs" color="gray.600">
+                                          {student.supportNotes}
                                         </Text>
                                       )}
 
-                                      <HStack gap={2} mt={1}>
+                                      {student.additionalDetails && (
+                                        <Text fontSize="xs" color="gray.600">
+                                          {student.additionalDetails}
+                                        </Text>
+                                      )}
+
+                                      <HStack gap={1}>
                                         <Button
                                           size="xs"
                                           colorScheme="blue"
@@ -1382,6 +1493,24 @@ const RoomReservationsPage = () => {
                                       </HStack>
                                     </Box>
                                   ))}
+
+                                  {isAdmin && (
+                                    <Button
+                                      size="xs"
+                                      color="red.600"
+                                      variant="ghost"
+                                      alignSelf="flex-start"
+                                      onClick={() =>
+                                        cancelTeacherReservation(
+                                          teacher.teacherName,
+                                          teacherStudents[0]?.reservationId ??
+                                            "",
+                                        )
+                                      }
+                                    >
+                                      Cancel Entire Day
+                                    </Button>
+                                  )}
                                 </VStack>
                               )}
                             </Box>
