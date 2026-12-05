@@ -7,6 +7,8 @@ import { cloudinaryRouter } from "./cloudinary";
 import { discordRouter } from "./discord";
 import { floorRouter } from "./floor";
 import { floorDeskRouter } from "./floorDesk";
+import { gymReservationRouter } from "./gymReservation";
+import { laptopReservationRouter } from "./laptopReservation";
 import { officeRouter } from "./office";
 import { officeSettingRouter } from "./officeSetting";
 import { onboardingSelectionRouter } from "./onboardingSelection";
@@ -25,6 +27,8 @@ export const appRouter = router({
   user: userRouter,
   schedule: scheduleRouter,
   roomReservation: roomReservationRouter,
+  laptopReservation: laptopReservationRouter,
+  gymReservation: gymReservationRouter,
   discord: discordRouter,
   floorDesk: floorDeskRouter,
   officeSetting: officeSettingRouter,

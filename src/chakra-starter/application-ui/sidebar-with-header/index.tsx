@@ -1,5 +1,6 @@
 import { Box, IconButton, Link, useBreakpointValue } from "@chakra-ui/react";
 import { UserRole } from "@prisma/client";
+import { useRouter } from "next/router";
 import { FiMenu } from "react-icons/fi";
 
 import { trpc } from "../../../utils/trpc";
@@ -25,6 +26,9 @@ export const SidebarBrandWithHeader = (props: SideNavigationProps) => {
 
   const userQuery = trpc.user.get.useQuery();
   const isUserAdmin = userQuery.data?.userRole === UserRole.ADMIN;
+  const router = useRouter();
+  const isLaptopReservationsPage =
+    router.pathname === "/app/laptop-reservations";
 
   const toggleSidebar = () => {
     setIsSidebarOpen(!isSidebarOpen);
@@ -50,7 +54,7 @@ export const SidebarBrandWithHeader = (props: SideNavigationProps) => {
         marginLeft={(!variants.navigationButton && 300) || 0}
         flex={1}
         minHeight="100vh"
-        background="#F4F6FA"
+        background={isLaptopReservationsPage ? "#FAF5F3" : "#F4F6FA"}
       >
         {variants.navigationButton && (
           <Box

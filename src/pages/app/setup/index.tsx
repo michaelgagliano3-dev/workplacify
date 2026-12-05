@@ -1,22 +1,8 @@
-import {
-  Box,
-  Button,
-  Center,
-  Container,
-  Field,
-  Grid,
-  GridItem,
-  Icon,
-  Input,
-  Steps,
-  Text,
-  VStack,
-} from "@chakra-ui/react";
+import { Box, Button, Container, Input, Text, VStack } from "@chakra-ui/react";
 import { WorkplacifyPreference } from "@prisma/client";
 import { GetServerSideProps } from "next";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
-import { PiChartLineFill, PiDesktopTowerFill } from "react-icons/pi";
 import { useDebounce } from "react-use";
 
 import { toaster } from "../../../components/ui/toaster";
@@ -40,10 +26,6 @@ const SetupPage = () => {
   const [selectedOptions, setSelectedOptions] = useState<
     WorkplacifyPreference[]
   >([]);
-  const steps = [
-    { title: "Configuration", description: "Choose how workplacify works" },
-    { title: "Get Started", description: "Directly get started" },
-  ];
 
   useDebounce(
     () => {
@@ -102,67 +84,6 @@ const SetupPage = () => {
         temporaryInviteCode: props.inviteCode,
       });
     } catch (error) {}
-  };
-
-  const onDeskBookingClick = () => {
-    const resettedOptions = selectedOptions.filter(
-      (option) => option !== "JOIN_ORGANIZATION",
-    );
-
-    let newOptions: WorkplacifyPreference[] = [];
-    if (resettedOptions.includes("DESK_BOOKING")) {
-      newOptions = resettedOptions.filter(
-        (option) => option !== "DESK_BOOKING",
-      );
-    } else {
-      newOptions = [...resettedOptions, "DESK_BOOKING"];
-    }
-    setSelectedOptions(newOptions);
-
-    updateOnboardingSelection({
-      submitted: false,
-      workplacifyPreferences: newOptions,
-      inviteCode: inviteCode,
-    });
-  };
-
-  const onWorkplaceAnalyticsClick = () => {
-    const resettedOptions = selectedOptions.filter(
-      (option) => option !== "JOIN_ORGANIZATION",
-    );
-    let newOptions: WorkplacifyPreference[] = [];
-    if (resettedOptions.includes("WORKPLACE_ANALYTICS")) {
-      newOptions = resettedOptions.filter(
-        (option) => option !== "WORKPLACE_ANALYTICS",
-      );
-    } else {
-      newOptions = [...resettedOptions, "WORKPLACE_ANALYTICS"];
-    }
-    setSelectedOptions(newOptions);
-
-    updateOnboardingSelection({
-      submitted: false,
-      workplacifyPreferences: newOptions,
-      inviteCode: inviteCode,
-    });
-  };
-
-  const onJoinOrganizationClick = () => {
-    let newOptions: WorkplacifyPreference[] = [];
-    if (selectedOptions.includes("JOIN_ORGANIZATION")) {
-      newOptions = selectedOptions.filter(
-        (option) => option !== "JOIN_ORGANIZATION",
-      );
-    } else {
-      newOptions = ["JOIN_ORGANIZATION"];
-    }
-    setSelectedOptions(newOptions);
-
-    updateOnboardingSelection({
-      submitted: false,
-      workplacifyPreferences: newOptions,
-      inviteCode: inviteCode,
-    });
   };
 
   const submitForm = async () => {
@@ -232,31 +153,6 @@ const SetupPage = () => {
       display={"flex"}
       flexDirection={"column"}
     >
-      <Container maxW={"container.md"}>
-        {/* <Steps.Root defaultStep={1} count={steps.length}>
-
-        </Steps.Root> */}
-        <Steps.Root defaultStep={1} count={steps.length} colorPalette="orange">
-          <Steps.List>
-            {steps.map((step, index) => (
-              <Steps.Item key={index} index={index} title={step.title}>
-                <Steps.Indicator />
-                <Steps.Title>{step.title}</Steps.Title>
-                <Steps.Separator />
-              </Steps.Item>
-            ))}
-          </Steps.List>
-
-          {steps.map((step, index) => (
-            <Steps.Content key={index} index={index}>
-              {step.description}
-            </Steps.Content>
-          ))}
-          <Steps.CompletedContent>
-            All steps are complete!
-          </Steps.CompletedContent>
-        </Steps.Root>
-      </Container>
       {step === 1 && (
         <Box
           paddingTop={12}
@@ -265,133 +161,37 @@ const SetupPage = () => {
           flexDirection={"column"}
           justifyContent={"center"}
         >
-          <VStack gap={1}>
-            <Text textAlign={"center"} fontSize={"xl"} fontWeight={600}>
-              Hi, what brings you to workplacify?
+          <VStack gap={2}>
+            <Text textAlign="center" fontSize="2xl" fontWeight={700}>
+              Welcome to The Learning Centre
             </Text>
-            <Text textAlign={"center"} fontSize={"md"}>
-              This will help us get to know you and recommend a solution for
-              your needs.
+            <Text textAlign="center" fontSize="md" color="gray.600">
+              Lester B. Pearson High School
             </Text>
           </VStack>
-          <Grid paddingTop={4} templateColumns="repeat(2, 1fr)" gap={8}>
-            <GridItem
-              w="100%"
-              borderRadius={"md"}
-              borderColor={
-                selectedOptions.includes("DESK_BOOKING")
-                  ? "orange.500"
-                  : "gray.300"
-              }
-              paddingY={6}
-              paddingX={4}
-              borderWidth={
-                selectedOptions.includes("DESK_BOOKING") ? "2px" : "1px"
-              }
-              cursor={"pointer"}
-              onClick={onDeskBookingClick}
-            >
-              <Center>
-                <Icon color={"gray.600"} boxSize={12} as={PiDesktopTowerFill} />
-              </Center>
-              <Text
-                paddingTop={4}
-                textAlign={"center"}
-                color={"gray.700"}
-                fontWeight={700}
-              >
-                Desk booking
-              </Text>
-              <Text textAlign={"center"} color={"gray.600"}>
-                Assign desks or hot desks
-              </Text>
-            </GridItem>
-            <GridItem
-              w="100%"
-              borderRadius={"md"}
-              borderColor={
-                selectedOptions.includes("WORKPLACE_ANALYTICS")
-                  ? "orange.500"
-                  : "gray.300"
-              }
-              paddingY={6}
-              paddingX={4}
-              borderWidth={
-                selectedOptions.includes("WORKPLACE_ANALYTICS") ? "2px" : "1px"
-              }
-              cursor={"pointer"}
-              onClick={onWorkplaceAnalyticsClick}
-            >
-              <Center>
-                <Icon color={"gray.600"} boxSize={12} as={PiChartLineFill} />
-              </Center>
-              <Text
-                paddingTop={4}
-                textAlign={"center"}
-                color={"gray.700"}
-                fontWeight={700}
-              >
-                Workplace analytics
-              </Text>
-              <Text textAlign={"center"} color={"gray.600"}>
-                Get occupancy & space insights
-              </Text>
-            </GridItem>
-            <GridItem
-              w="100%"
-              colSpan={2}
-              borderRadius={"md"}
-              borderColor={
-                selectedOptions.includes("JOIN_ORGANIZATION")
-                  ? "orange.500"
-                  : "gray.300"
-              }
-              paddingY={3}
-              paddingX={4}
-              borderWidth={
-                selectedOptions.includes("JOIN_ORGANIZATION") ? "2px" : "1px"
-              }
-              cursor={"pointer"}
-              onClick={onJoinOrganizationClick}
-            >
-              <Text textAlign={"center"} color={"gray.700"} fontWeight={700}>
-                Join organization
-              </Text>
-              <Text textAlign={"center"} color={"gray.600"}>
-                Received an invitation code? Continue with this option.
-              </Text>
-            </GridItem>
-          </Grid>
-          {selectedOptions.includes("JOIN_ORGANIZATION") ? (
-            <Box paddingTop={4}>
-              <Field.Root>
-                <Field.Label>Invite code</Field.Label>
-                <Input
-                  value={inviteCode}
-                  placeholder={""}
-                  type="text"
-                  onChange={(e) => {
-                    setInviteCode(e.target.value);
-                  }}
-                />
-                <Field.HelperText>
-                  Paste the code sent by your administrator
-                </Field.HelperText>
-              </Field.Root>
-            </Box>
-          ) : (
-            <></>
-          )}
+
+          <Box paddingTop={6}>
+            <Input
+              value={inviteCode}
+              placeholder="Enter the invitation code to connect to your school."
+              type="text"
+              onChange={(e) => {
+                setInviteCode(e.target.value);
+              }}
+            />
+          </Box>
+
           <Button
             marginTop={4}
-            colorPalette={"orange"}
-            backgroundColor={"orange.400"}
+            width="100%"
+            backgroundColor="#A6192E"
+            color="white"
             onClick={() => {
               submitForm();
             }}
-            _hover={{ backgroundColor: "orange.500" }}
+            _hover={{ backgroundColor: "#861526" }}
           >
-            Next
+            Join
           </Button>
         </Box>
       )}

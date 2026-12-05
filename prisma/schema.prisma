@@ -32,15 +32,19 @@ model OnboardingSelection {
 }
 
 model Organization {
-  id          String   @id @default(cuid())
-  name        String
-  description String?
-  members     User[]
-  roomReservations RoomReservation[]
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-  office      Office[]
-  inviteCode  String   @unique @default(uuid()) @map("invite_code")
+  id                 String              @id @default(cuid())
+  name               String
+  description        String?
+  members            User[]
+  roomReservations   RoomReservation[]
+  laptopAssets       LaptopAsset[]
+  laptopReservations LaptopReservation[]
+  laptopIssueReports LaptopIssueReport[]
+  gymReservations   GymReservation[]
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+  office             Office[]
+  inviteCode         String              @unique @default(uuid()) @map("invite_code")
 
   @@map("organization")
 }
@@ -220,6 +224,9 @@ model User {
   currentOfficeId     String?               @map("current_office_id")
   deskSchedule        DeskSchedule[]
   roomReservations    RoomReservation[]
+  laptopReservations  LaptopReservation[]
+  laptopIssueReports  LaptopIssueReport[]   @relation("LaptopIssueReporter")
+  gymReservations      GymReservation[]
 
   @@map("user")
 }
@@ -233,11 +240,11 @@ model VerificationToken {
   @@map("verification_token")
 }
 
-
 enum ReservationPeriod {
   P1
   P2
   P3
+  LUNCH
   P4
 }
 
@@ -248,6 +255,7 @@ enum StudentSupportType {
   SCRIBE
   OTHER
 }
+
 model RoomReservation {
   id             String              @id @default(cuid())
   date           DateTime            @db.Date
@@ -265,28 +273,151 @@ model RoomReservation {
 }
 
 model PeriodReservation {
-  id            String              @id @default(cuid())
-  reservationId String              @map("reservation_id")
-  reservation   RoomReservation     @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  id            String            @id @default(cuid())
+  reservationId String            @map("reservation_id")
+  reservation   RoomReservation   @relation(fields: [reservationId], references: [id], onDelete: Cascade)
   period        ReservationPeriod
   students      ReservedStudent[]
-  createdAt     DateTime            @default(now()) @map("created_at")
-  updatedAt     DateTime            @updatedAt @map("updated_at")
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
 
   @@unique([reservationId, period])
   @@map("period_reservation")
 }
 
 model ReservedStudent {
-  id                  String              @id @default(cuid())
+  id                  String             @id @default(cuid())
   name                String
-  supportType         StudentSupportType  @map("support_type")
-  supportNotes        String?             @map("support_notes")
-  additionalDetails   String?             @map("additional_details")
-  periodReservationId String              @map("period_reservation_id")
-  periodReservation   PeriodReservation   @relation(fields: [periodReservationId], references: [id], onDelete: Cascade)
+  supportType         StudentSupportType @map("support_type")
+  supportNotes        String?            @map("support_notes")
+  additionalDetails   String?            @map("additional_details")
+  periodReservationId String             @map("period_reservation_id")
+  periodReservation   PeriodReservation  @relation(fields: [periodReservationId], references: [id], onDelete: Cascade)
+  createdAt           DateTime           @default(now()) @map("created_at")
+  updatedAt           DateTime           @updatedAt @map("updated_at")
+
+  @@map("reserved_student")
+}
+
+enum LaptopAssetStatus {
+  ACTIVE
+  OUT_FOR_REPAIR
+  RETIRED
+
+  @@map("laptop_asset_status")
+}
+
+enum LaptopIssueStatus {
+  OPEN
+  RESOLVED
+
+  @@map("laptop_issue_status")
+}
+
+model LaptopAsset {
+  id                  String              @id @default(cuid())
+  assetNumber         Int                 @map("asset_number")
+  status              LaptopAssetStatus   @default(ACTIVE)
+  lastAssignedStudent String?             @map("last_assigned_student")
+  organizationId      String              @map("organization_id")
+  organization        Organization        @relation(fields: [organizationId], references: [id])
+  assignments         LaptopAssignment[]
+  issueReports        LaptopIssueReport[]
   createdAt           DateTime            @default(now()) @map("created_at")
   updatedAt           DateTime            @updatedAt @map("updated_at")
 
-  @@map("reserved_student")
+  @@index([organizationId, assetNumber])
+  @@index([organizationId, status])
+  @@map("laptop_asset")
+}
+
+model LaptopReservation {
+  id             String             @id @default(cuid())
+  date           DateTime           @db.Date
+  period         ReservationPeriod
+  roomNumber     String             @map("room_number")
+  quantity       Int
+  teacherId      String             @map("teacher_id")
+  teacher        User               @relation(fields: [teacherId], references: [id])
+  organizationId String             @map("organization_id")
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  assignments    LaptopAssignment[]
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+
+  @@unique([teacherId, date, period])
+  @@index([organizationId, date, period])
+  @@map("laptop_reservation")
+}
+
+model LaptopAssignment {
+  id            String             @id @default(cuid())
+  date          DateTime           @db.Date
+  period        ReservationPeriod
+  studentName   String             @map("student_name")
+  reservationId String?            @map("reservation_id")
+  reservation   LaptopReservation? @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  assetId       String             @map("asset_id")
+  asset         LaptopAsset        @relation(fields: [assetId], references: [id])
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @updatedAt @map("updated_at")
+
+  @@unique([assetId, date, period])
+  @@index([reservationId])
+  @@map("laptop_assignment")
+}
+
+model LaptopIssueReport {
+  id             String            @id @default(cuid())
+  description    String
+  status         LaptopIssueStatus @default(OPEN)
+  assetId        String            @map("asset_id")
+  asset          LaptopAsset       @relation(fields: [assetId], references: [id])
+  reporterId     String            @map("reporter_id")
+  reporter       User              @relation("LaptopIssueReporter", fields: [reporterId], references: [id])
+  organizationId String            @map("organization_id")
+  organization   Organization      @relation(fields: [organizationId], references: [id])
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  @@index([organizationId, status])
+  @@index([assetId])
+  @@map("laptop_issue_report")
+}
+
+enum GymReservationPeriod {
+  LUNCH
+  AFTER_SCHOOL
+
+  @@map("gym_reservation_period")
+}
+
+model GymReservation {
+  id             String               @id @default(cuid())
+  date           DateTime             @db.Date
+  period         GymReservationPeriod
+  reason         String
+  teacherId      String               @map("teacher_id")
+  teacher        User                 @relation(fields: [teacherId], references: [id])
+  organizationId String               @map("organization_id")
+  organization   Organization         @relation(fields: [organizationId], references: [id])
+  gyms           GymReservationSlot[]
+  createdAt      DateTime             @default(now()) @map("created_at")
+  updatedAt      DateTime             @updatedAt @map("updated_at")
+
+  @@index([organizationId, date])
+  @@map("gym_reservation")
+}
+
+model GymReservationSlot {
+  id               String                @id @default(cuid())
+  gymReservationId String                @map("gym_reservation_id")
+  gymReservation   GymReservation        @relation(fields: [gymReservationId], references: [id], onDelete: Cascade)
+  date             DateTime              @db.Date
+  period           GymReservationPeriod
+  gymNumber        Int                   @map("gym_number")
+
+  @@unique([gymReservationId, gymNumber])
+  @@unique([date, period, gymNumber])
+  @@map("gym_reservation_slot")
 }

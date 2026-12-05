@@ -12,6 +12,8 @@ type BaseLayoutProps = {
 export const BaseLayout = (props: BaseLayoutProps) => {
   const router = useRouter();
   const isHomePage = router.pathname === "/" || router.pathname === "/signin";
+  const isLaptopReservationsPage =
+    router.pathname === "/app/laptop-reservations";
 
   return (
     <>
@@ -39,11 +41,18 @@ export const BaseLayout = (props: BaseLayoutProps) => {
         <meta name="theme-color" content="#ffffff" />
       </Head>
 
-      <Box as="main" display="flex" minHeight="100vh" flexDirection="column">
+      <Box
+        as="main"
+        display="flex"
+        minHeight="100vh"
+        flexDirection="column"
+        background={isLaptopReservationsPage ? "#FAF5F3" : "transparent"}
+      >
         {!isHomePage && <NavbarWithDrawer />}
 
         <Box
           flex="1"
+          background={isLaptopReservationsPage ? "#FAF5F3" : "transparent"}
           paddingTop={isHomePage ? 0 : "60px"}
           paddingBottom={isHomePage ? 0 : { base: 16, md: 36 }}
           as="main"
