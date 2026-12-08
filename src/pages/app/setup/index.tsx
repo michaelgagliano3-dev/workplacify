@@ -170,16 +170,54 @@ const SetupPage = () => {
             </Text>
           </VStack>
 
-          <Box paddingTop={6}>
-            <Input
-              value={inviteCode}
-              placeholder="Enter the invitation code to connect to your school."
-              type="text"
-              onChange={(e) => {
-                setInviteCode(e.target.value);
-              }}
-            />
+          <Box
+            marginTop={6}
+            padding={4}
+            borderRadius="md"
+            borderWidth="2px"
+            borderColor={
+              selectedOptions.includes(WorkplacifyPreference.JOIN_ORGANIZATION)
+                ? "#A6192E"
+                : "gray.300"
+            }
+            backgroundColor={
+              selectedOptions.includes(WorkplacifyPreference.JOIN_ORGANIZATION)
+                ? "#FFF5F6"
+                : "white"
+            }
+            cursor="pointer"
+            onClick={() => {
+              const isSelected = selectedOptions.includes(
+                WorkplacifyPreference.JOIN_ORGANIZATION,
+              );
+
+              setSelectedOptions(
+                isSelected ? [] : [WorkplacifyPreference.JOIN_ORGANIZATION],
+              );
+            }}
+          >
+            <Text textAlign="center" fontWeight={700} color="gray.800">
+              Join Organization
+            </Text>
+            <Text textAlign="center" fontSize="sm" color="gray.600">
+              Have an invitation code? Select this option to join your school.
+            </Text>
           </Box>
+
+          {selectedOptions.includes(
+            WorkplacifyPreference.JOIN_ORGANIZATION,
+          ) && (
+            <Box paddingTop={6}>
+              <Input
+                value={inviteCode}
+                placeholder="Enter the invitation code to connect to your school."
+                type="text"
+                onChange={(e) => {
+                  setInviteCode(e.target.value);
+                }}
+              />
+            </Box>
+          )}
 
           <Button
             marginTop={4}
@@ -189,6 +227,11 @@ const SetupPage = () => {
             onClick={() => {
               submitForm();
             }}
+            disabled={
+              !selectedOptions.includes(
+                WorkplacifyPreference.JOIN_ORGANIZATION,
+              ) || !inviteCode.trim()
+            }
             _hover={{ backgroundColor: "#861526" }}
           >
             Join
